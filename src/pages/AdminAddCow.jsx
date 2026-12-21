@@ -838,6 +838,19 @@ return fileUrl;
             }
           />
 
+          <button
+            type="button"
+            onClick={() =>
+              window.open(
+                "http://44.215.196.224/",
+                "_blank",
+                "noopener,noreferrer"
+              )
+            }
+          >
+            Add Muzzle
+          </button>
+
           {/* HEALTH */}
 
           <h3
