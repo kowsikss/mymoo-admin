@@ -702,9 +702,9 @@ return fileUrl;
               name="age"
               value={form.age}
               onChange={handleChange}
-              placeholder="Enter age"
+              placeholder="Age"
               min="0"
-              style={{ flex: 2 }}
+              style={{ flex: "0 0 8ch", width: "8ch" }}
               required
             />
 

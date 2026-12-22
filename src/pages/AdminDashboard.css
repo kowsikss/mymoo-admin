@@ -376,3 +376,9 @@ body {
 .table td:last-child {
   white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+  body {
+    padding: 0;
+  }
+}

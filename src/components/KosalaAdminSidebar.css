@@ -54,3 +54,9 @@
   color: #fff;
   box-shadow: 0 5px 16px rgba(166, 63, 53, 0.2);
 }
+
+@media (max-width: 768px) {
+  .kosala-admin-sidebar__menu {
+    max-height: 38vh;
+  }
+}
