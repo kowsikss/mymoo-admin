@@ -3,6 +3,7 @@ import { useParams, useNavigate, Navigate, Link } from "react-router-dom";
 import RoleSidebar from "../components/RoleSidebar";
 import Navbar from "../components/Navbar";
 import apiClient from "../api/client";
+import MuzzleEnrollment from "./MuzzleEnrollment";
 
 function AdminAddCow() {
   const { id } = useParams();
@@ -42,17 +43,7 @@ function AdminAddCow() {
 
 
   const [loading, setLoading] = useState(false);
-
-  // MooCareX muzzle enrollment API
-  const [muzzleFile, setMuzzleFile] = useState(null);
-  const [muzzleBusy, setMuzzleBusy] = useState("");
-  const [muzzlePreviewResult, setMuzzlePreviewResult] = useState("");
-  const [muzzleScanResult, setMuzzleScanResult] = useState("");
-  const [muzzleError, setMuzzleError] = useState("");
-  const muzzleApiBaseUrl =
-    import.meta.env.VITE_BOVINEID_API_URL ||
-    "https://muzzle.ecowshala.com";
-
+  const [muzzleEnrollment, setMuzzleEnrollment] = useState(null);
 
   const fetchBreeds = async () => {
     try {
@@ -130,55 +121,6 @@ return fileUrl;
     }
   };
 
-  const runMuzzleAction = async (action) => {
-    if (!muzzleFile) {
-      setMuzzleError("Please select a muzzle image first.");
-      return;
-    }
-
-    setMuzzleBusy(action);
-    setMuzzleError("");
-    const body = new FormData();
-    body.append("file", muzzleFile);
-
-    try {
-      const response = await fetch(`${muzzleApiBaseUrl}/${action}`, {
-        method: "POST",
-        body,
-        headers: { Accept: "application/json" },
-      });
-      const responseText = await response.text();
-      let result = responseText;
-      try {
-        result = JSON.parse(responseText);
-      } catch {
-        // Keep plain-text API responses as-is.
-      }
-
-      if (!response.ok) {
-        const message =
-          typeof result === "string"
-            ? result
-            : result?.detail
-              ? JSON.stringify(result.detail)
-              : JSON.stringify(result);
-        throw new Error(message || `Muzzle API request failed (${response.status})`);
-      }
-
-      const displayResult =
-        typeof result === "string" ? result : JSON.stringify(result, null, 2);
-      if (action === "preview") {
-        setMuzzlePreviewResult(displayResult);
-      } else {
-        setMuzzleScanResult(displayResult);
-      }
-    } catch (error) {
-      setMuzzleError(error.message || "Unable to contact the muzzle API.");
-    } finally {
-      setMuzzleBusy("");
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -229,6 +171,18 @@ return fileUrl;
         back: backImageUrl,
 
         insuranceCert: insuranceCertUrl,
+        ...(muzzleEnrollment
+          ? {
+              muzzleEnrollment: {
+                scanId: muzzleEnrollment.scan_id,
+                detectionConfidence: muzzleEnrollment.detectionConfidence,
+                quality: muzzleEnrollment.quality,
+                qualityConfidence: muzzleEnrollment.qualityConfidence,
+                isViable: muzzleEnrollment.isViable,
+                filename: muzzleEnrollment.filename || "",
+              },
+            }
+          : {}),
       };
       console.log(
   "FINAL PAYLOAD:",
@@ -559,72 +513,16 @@ return fileUrl;
               marginTop: "8px",
             }}
           >
-            Muzzle Enrollment
+            Muzzle Biometric Enrollment
           </h3>
 
-          <p style={{ color: "#666", fontSize: "14px" }}>
-            Select a clear muzzle image, then preview it or submit it to the
-            MooCareX muzzle scan API.
-          </p>
+          <MuzzleEnrollment onEnrollmentResult={setMuzzleEnrollment} />
 
-          <label htmlFor="muzzle-image">Muzzle Image</label>
-          <input
-            id="muzzle-image"
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              setMuzzleFile(e.target.files?.[0] || null);
-              setMuzzlePreviewResult("");
-              setMuzzleScanResult("");
-              setMuzzleError("");
-            }}
-          />
-
-          {muzzleFile && (
-            <p style={{ fontSize: "13px", color: "#555" }}>
-              Selected: {muzzleFile.name}
+          {muzzleEnrollment && (
+            <p style={{ color: muzzleEnrollment.isViable ? "#15803d" : "#b45309", fontSize: "13px", marginTop: "8px" }}>
+              Latest scan: {muzzleEnrollment.quality || "Unknown quality"} ·
+              {muzzleEnrollment.isViable ? " Suitable for enrollment" : " Not suitable for enrollment"}
             </p>
-          )}
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", margin: "10px 0" }}>
-            <button
-              type="button"
-              disabled={!muzzleFile || Boolean(muzzleBusy)}
-              onClick={() => runMuzzleAction("preview")}
-            >
-              {muzzleBusy === "preview" ? "Previewing..." : "Preview Muzzle"}
-            </button>
-            <button
-              type="button"
-              disabled={!muzzleFile || Boolean(muzzleBusy)}
-              onClick={() => runMuzzleAction("scan")}
-            >
-              {muzzleBusy === "scan" ? "Scanning..." : "Scan Muzzle"}
-            </button>
-          </div>
-
-          {muzzleError && (
-            <p role="alert" style={{ color: "#b42318", fontSize: "14px" }}>
-              {muzzleError}
-            </p>
-          )}
-
-          {muzzlePreviewResult && (
-            <div style={{ margin: "10px 0", padding: "12px", border: "1px solid #ddd", borderRadius: "8px" }}>
-              <strong>Preview API response</strong>
-              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {muzzlePreviewResult}
-              </pre>
-            </div>
-          )}
-
-          {muzzleScanResult && (
-            <div style={{ margin: "10px 0", padding: "12px", border: "1px solid #ddd", borderRadius: "8px" }}>
-              <strong>Scan API response</strong>
-              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                {muzzleScanResult}
-              </pre>
-            </div>
           )}
 
           {/* HEALTH */}
