@@ -580,65 +580,71 @@ console.log("video size =", video.videoWidth, video.videoHeight);
   // FILE UPLOAD CAPTURE
   // ═══════════════════════════════════════════════════
   const handleFileCapture = async (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    // Stop preview loop
-    isPreviewRunningRef.current = false
-    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current)
+    isPreviewRunningRef.current = false;
+    if (previewTimeoutRef.current) clearTimeout(previewTimeoutRef.current);
     if (lockingTimerRef.current) {
-      clearTimeout(lockingTimerRef.current)
-      lockingTimerRef.current = null
+      clearTimeout(lockingTimerRef.current);
+      lockingTimerRef.current = null;
     }
 
-    setState('processing')
-    updateGuideStage('capturing')
-    if (videoRef.current) videoRef.current.pause()
+    setState("processing");
+    updateGuideStage("capturing");
+    if (videoRef.current) videoRef.current.pause();
 
-    const formData = new FormData()
-    formData.append('file', file)
+    const formData = new FormData();
+    formData.append("file", file);
 
     try {
       const response = await fetch(`${API_BASE}/scan`, {
-        method: 'POST',
-        body: formData
-      })
-      const data = await response.json()
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data?.detail || data?.message || "Muzzle scan failed.");
+      }
 
       if (!data.success) {
-        setResult(null)
-        onEnrollmentResult?.(null)
-        setState('no_detection')
-        return
+        setResult(null);
+        onEnrollmentResult?.(null);
+        setState("no_detection");
+        return;
       }
 
       const uiResult = {
         scan_id: data.scan_id,
         filename: data.filename || "",
-        crop: data.crop_b64 ? `data:image/png;base64,${data.crop_b64}` : null,
+        crop: data.crop_b64
+          ? `data:image/png;base64,${data.crop_b64}`
+          : null,
         detectionConfidence: Math.round(data.det_confidence * 100),
         qualityConfidence: Math.round(data.cls_confidence * 100),
         quality: data.class_name,
         isViable: data.is_viable,
-        reason: data.class_name === 'poor'
-          ? 'Low resolution or blurry pattern'
-          : data.class_name === 'bad'
-            ? 'Incorrect muzzle position or angle'
-            : 'Not suitable for enrollment'
-      }
+        reason:
+          data.class_name === "poor"
+            ? "Low resolution or blurry pattern"
+            : data.class_name === "bad"
+              ? "Incorrect muzzle position or angle"
+              : "Not suitable for enrollment",
+      };
 
-      setResult(uiResult)
-      onEnrollmentResult?.(uiResult)
-      setState(data.is_viable ? 'success' : 'rejected')
+      setResult(uiResult);
+      onEnrollmentResult?.(uiResult);
+      setState(data.is_viable ? "success" : "rejected");
     } catch (err) {
-      console.error(err)
-      onEnrollmentResult?.(null)
-      setState('no_detection')
+      console.error("Muzzle file scan error:", err);
+      onEnrollmentResult?.(null);
+      setState("no_detection");
+    } finally {
+      // Allow the same image to be selected again after a failed scan.
+      e.target.value = "";
     }
-
-    // Reset file input so same file can be re-selected
-    e.target.value = ''
-  }
+  };
 
   // ═══════════════════════════════════════════════════
   // RESCAN
