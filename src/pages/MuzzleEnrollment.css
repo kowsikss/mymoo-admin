@@ -1,5 +1,5 @@
 /* ── Layout ── */
-.muzzle-enrollment-app .app {
+.muzzle-enrollment-app {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
