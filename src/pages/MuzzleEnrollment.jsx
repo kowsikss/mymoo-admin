@@ -257,8 +257,6 @@ export default function MuzzleEnrollment({ onEnrollmentResult }) {
   const [stream, setStream] = useState(null);
   const [cameraError, setCameraError] = useState(false);
   const [isMirrored, setIsMirrored] = useState(false);
-  const showCamera = state === "camera" || state === "processing";
-  const guideConfig = GUIDE_CONFIG[guideStage] || GUIDE_CONFIG.searching;
 
   // ─── Guide stage state machine ───
   const [guideStage, setGuideStage] = useState('searching')
@@ -353,6 +351,7 @@ export default function MuzzleEnrollment({ onEnrollmentResult }) {
 
         if (!data.success) {
           setResult(null)
+          onEnrollmentResult?.(null)
           setState('no_detection')
           return
         }
@@ -372,10 +371,12 @@ export default function MuzzleEnrollment({ onEnrollmentResult }) {
         }
 
         setResult(uiResult)
+        onEnrollmentResult?.(uiResult)
         setState(data.is_viable ? 'success' : 'rejected')
       } catch (err) {
         console.error('Capture error:', err)
         setResult(null)
+        onEnrollmentResult?.(null)
         setState('no_detection')
       }
     }, 'image/png')
@@ -605,6 +606,7 @@ console.log("video size =", video.videoWidth, video.videoHeight);
 
       if (!data.success) {
         setResult(null)
+        onEnrollmentResult?.(null)
         setState('no_detection')
         return
       }
