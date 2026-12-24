@@ -104,7 +104,7 @@ function FeedbackWidget({ result }) {
     <div className="feedback-row">
       <span className="feedback-label">Was this result correct?</span>
       <div className="feedback-btns">
-        <button
+        <button type="button"
           className={`fb-btn ${voted === 'yes' ? 'fb-yes-active' : ''}`}
           onClick={() => vote('yes')}
           disabled={voted !== null || saving}
@@ -112,7 +112,7 @@ function FeedbackWidget({ result }) {
         >
           👍 Yes
         </button>
-        <button
+        <button type="button"
           className={`fb-btn ${voted === 'no' ? 'fb-no-active' : ''}`}
           onClick={() => vote('no')}
           disabled={voted !== null || saving}
@@ -159,7 +159,7 @@ function ResultSuccess({ data, onRescan }) {
         <ConfBar value={data.qualityConfidence} />
       </div>
       <FeedbackWidget result={data} />
-      <button className="btn-primary" onClick={onRescan}>Scan Another</button>
+      <button type="button" className="btn-primary" onClick={onRescan}>Scan Another</button>
     </div>
   )
 }
@@ -205,7 +205,7 @@ function ResultRejected({ data, onRescan }) {
         </ul>
       </div>
       <FeedbackWidget result={data} />
-      <button className="btn-primary" onClick={onRescan}>Retake</button>
+      <button type="button" className="btn-primary" onClick={onRescan}>Retake</button>
     </div>
   )
 }
@@ -239,7 +239,7 @@ function ResultNoDetection({ onRescan }) {
           <li>Check for adequate lighting on the subject</li>
         </ul>
       </div>
-      <button className="btn-primary" onClick={onRescan}>Try Again</button>
+      <button type="button" className="btn-primary" onClick={onRescan}>Try Again</button>
     </div>
   )
 }
@@ -718,7 +718,7 @@ console.log("video size =", video.videoWidth, video.videoHeight);
                   <p style={{ fontSize: "12px", color: "var(--text-3)", marginBottom: "16px" }}>
                     Please grant camera permissions, or use a browser that supports WebRTC.
                   </p>
-                  <button 
+                  <button type="button" 
                     className="fb-btn" 
                     onClick={() => fileInputRef.current?.click()}
                     style={{ background: "var(--primary)", color: "white", borderColor: "var(--primary)", padding: "8px 16px" }}
@@ -834,7 +834,7 @@ console.log("video size =", video.videoWidth, video.videoHeight);
             {/* ── Buttons ── */}
             {state === 'camera' && (
               <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <button
+                <button type="button"
                   className="btn-capture"
                   onClick={() => performCaptureRef.current?.()}
                   disabled={!stream}
@@ -843,7 +843,7 @@ console.log("video size =", video.videoWidth, video.videoHeight);
                 </button>
                 
                 {!cameraError && (
-                  <button
+                  <button type="button"
                     className="fb-btn"
                     onClick={() => fileInputRef.current?.click()}
                     style={{ padding: "10px", fontSize: "13.5px" }}
