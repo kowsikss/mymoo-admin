@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 import "./MuzzleEnrollment.css";
 
 const API_BASE =
-  import.meta.env.VITE_BOVINEID_API_URL || "https://muzzle.ecowshala.com";
+  (import.meta.env.VITE_BOVINEID_API_URL || "https://muzzle.ecowshala.com").replace(/\/+$/, "");
 
 async function saveFeedback(entry) {
   const response = await fetch(`${API_BASE}/feedback`, {
@@ -358,6 +358,7 @@ export default function MuzzleEnrollment({ onEnrollmentResult }) {
 
         const uiResult = {
           scan_id: data.scan_id,
+          filename: data.filename || "",
           crop: data.crop_b64 ? `data:image/png;base64,${data.crop_b64}` : null,
           detectionConfidence: Math.round(data.det_confidence * 100),
           qualityConfidence: Math.round(data.cls_confidence * 100),
@@ -613,6 +614,7 @@ console.log("video size =", video.videoWidth, video.videoHeight);
 
       const uiResult = {
         scan_id: data.scan_id,
+        filename: data.filename || "",
         crop: data.crop_b64 ? `data:image/png;base64,${data.crop_b64}` : null,
         detectionConfidence: Math.round(data.det_confidence * 100),
         qualityConfidence: Math.round(data.cls_confidence * 100),
