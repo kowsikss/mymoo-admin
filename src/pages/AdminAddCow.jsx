@@ -1,9 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Navigate, Link } from "react-router-dom";
 import RoleSidebar from "../components/RoleSidebar";
 import Navbar from "../components/Navbar";
 import apiClient from "../api/client";
 import MuzzleEnrollment from "./MuzzleEnrollment";
+
+function ImagePreview({ file, label }) {
+  const [previewUrl, setPreviewUrl] = useState("");
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl("");
+      return undefined;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  if (!previewUrl) return null;
+
+  return (
+    <div style={{ marginTop: "8px" }}>
+      <img
+        src={previewUrl}
+        alt={label}
+        style={{
+          display: "block",
+          width: "min(100%, 260px)",
+          maxHeight: "180px",
+          objectFit: "cover",
+          borderRadius: "8px",
+          border: "1px solid var(--border)",
+        }}
+      />
+      <small style={{ display: "block", marginTop: "5px" }}>{file.name}</small>
+    </div>
+  );
+}
 
 function AdminAddCow() {
   const { id } = useParams();
@@ -40,6 +75,11 @@ function AdminAddCow() {
   });
 
   const [insuranceCert, setInsuranceCert] = useState(null);
+  const [cameraTarget, setCameraTarget] = useState(null);
+  const [cameraError, setCameraError] = useState("");
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
+
 
 
   const [loading, setLoading] = useState(false);
@@ -57,6 +97,88 @@ function AdminAddCow() {
   useEffect(() => {
     fetchBreeds();
   }, []);
+  useEffect(() => {
+    if (cameraTarget && videoRef.current && cameraStreamRef.current) {
+      videoRef.current.srcObject = cameraStreamRef.current;
+      videoRef.current.play().catch((error) => {
+        console.error("Unable to start camera preview:", error);
+        setCameraError("Could not start the camera preview. Please allow camera access.");
+      });
+    }
+  }, [cameraTarget]);
+
+  useEffect(() => () => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  const openCamera = async (imageKey) => {
+    setCameraError("");
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError("Camera access is unavailable. Use HTTPS or choose an image file.");
+      setCameraTarget(imageKey);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = stream;
+      setCameraTarget(imageKey);
+    } catch (error) {
+      console.error("Camera access error:", error);
+      setCameraError(
+        error.name === "NotAllowedError"
+          ? "Camera permission was denied. Allow camera access in your browser settings."
+          : "Unable to open the camera. Check that a camera is connected and not being used by another app."
+      );
+      setCameraTarget(imageKey);
+    }
+  };
+
+  const closeCamera = () => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setCameraTarget(null);
+    setCameraError("");
+  };
+
+  const captureCameraImage = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError("Camera is not ready yet. Please try again.");
+      return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setCameraError("Unable to capture the image. Please try again.");
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        setCameraError("Image capture failed. Please try again.");
+        return;
+      }
+
+      const imageFile = new File(
+        [blob],
+        `cattle-${cameraTarget}-${Date.now()}.jpg`,
+        { type: "image/jpeg", lastModified: Date.now() }
+      );
+      setImages((previous) => ({ ...previous, [cameraTarget]: imageFile }));
+      closeCamera();
+    }, "image/jpeg", 0.92);
+  };
+
 
   const role = localStorage.getItem("role");
 
@@ -474,7 +596,6 @@ return fileUrl;
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
@@ -483,40 +604,92 @@ return fileUrl;
                   e.target.value = "";
                 }}
               />
+              <button
+                type="button"
+                className="cancel-btn"
+                style={{ marginTop: "8px" }}
+                onClick={() => openCamera(key)}
+              >
+                Open Camera & Take Photo
+              </button>
+
+              <ImagePreview file={images[key]} label={label} />
+
               {images[key] && (
-                <div style={{ marginTop: "8px" }}>
-                  <img
-                    src={URL.createObjectURL(images[key])}
-                    alt={label}
-                    style={{
-                      display: "block",
-                      width: "min(100%, 260px)",
-                      maxHeight: "180px",
-                      objectFit: "cover",
-                      borderRadius: "8px",
-                      border: "1px solid var(--border)",
-                    }}
-                  />
-                  <small style={{ display: "block", marginTop: "5px" }}>
-                    {images[key].name}
-                  </small>
-                  <button
-                    type="button"
-                    className="cancel-btn"
-                    style={{ marginTop: "6px" }}
-                    onClick={() =>
-                      setImages((previous) => ({ ...previous, [key]: null }))
-                    }
-                  >
-                    Remove image
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  style={{ marginTop: "6px" }}
+                  onClick={() =>
+                    setImages((previous) => ({ ...previous, [key]: null }))
+                  }
+                >
+                  Remove image
+                </button>
               )}
-              <small style={{ display: "block", color: "var(--text-secondary)", marginTop: "5px" }}>
-                On a phone, tap Choose File and select Camera to take a new photo, or choose an existing image.
-              </small>
             </div>
           ))}
+
+          {cameraTarget && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Take cattle photo"
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 10000,
+                background: "rgba(0, 0, 0, 0.78)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "16px",
+              }}
+            >
+              <div
+                style={{
+                  width: "min(100%, 640px)",
+                  background: "#fff",
+                  borderRadius: "12px",
+                  padding: "16px",
+                }}
+              >
+                <h3 style={{ marginTop: 0 }}>
+                  Capture {cameraTarget === "front" ? "Front View" : cameraTarget === "side" ? "Side View" : "Another Side View"}
+                </h3>
+
+                {cameraError ? (
+                  <p role="alert" style={{ color: "#b42318" }}>{cameraError}</p>
+                ) : (
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      maxHeight: "60vh",
+                      background: "#111",
+                      borderRadius: "8px",
+                      objectFit: "contain",
+                    }}
+                  />
+                )}
+
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "14px" }}>
+                  {!cameraError && (
+                    <button type="button" onClick={captureCameraImage}>
+                      Take Photo
+                    </button>
+                  )}
+                  <button type="button" className="cancel-btn" onClick={closeCamera}>
+                    Close Camera
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* MUZZLE ENROLLMENT */}
           <h3
