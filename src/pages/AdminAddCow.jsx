@@ -454,11 +454,9 @@ return fileUrl;
           />
 
           {/* IMAGES */}
-
           <h3
             style={{
-              borderBottom:
-                "1px solid var(--border)",
+              borderBottom: "1px solid var(--border)",
               paddingBottom: "10px",
               marginTop: "8px",
             }}
@@ -466,44 +464,59 @@ return fileUrl;
             Cattle Images
           </h3>
 
-          <label>Front View Image</label>
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) =>
-              setImages({
-                ...images,
-                front: e.target.files[0],
-              })
-            }
-          />
-
-          <label>Side View Image</label>
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) =>
-              setImages({
-                ...images,
-                side: e.target.files[0],
-              })
-            }
-          />
-
-          <label>Another Side View Image</label>
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) =>
-              setImages({
-                ...images,
-                back: e.target.files[0],
-              })
-            }
-          />
+          {[
+            { key: "front", label: "Front View Image" },
+            { key: "side", label: "Side View Image" },
+            { key: "back", label: "Another Side View Image" },
+          ].map(({ key, label }) => (
+            <div key={key} style={{ marginBottom: "18px" }}>
+              <label>{label}</label>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setImages((previous) => ({ ...previous, [key]: file }));
+                  }
+                  e.target.value = "";
+                }}
+              />
+              {images[key] && (
+                <div style={{ marginTop: "8px" }}>
+                  <img
+                    src={URL.createObjectURL(images[key])}
+                    alt={label}
+                    style={{
+                      display: "block",
+                      width: "min(100%, 260px)",
+                      maxHeight: "180px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      border: "1px solid var(--border)",
+                    }}
+                  />
+                  <small style={{ display: "block", marginTop: "5px" }}>
+                    {images[key].name}
+                  </small>
+                  <button
+                    type="button"
+                    className="cancel-btn"
+                    style={{ marginTop: "6px" }}
+                    onClick={() =>
+                      setImages((previous) => ({ ...previous, [key]: null }))
+                    }
+                  >
+                    Remove image
+                  </button>
+                </div>
+              )}
+              <small style={{ display: "block", color: "var(--text-secondary)", marginTop: "5px" }}>
+                On a phone, tap Choose File and select Camera to take a new photo, or choose an existing image.
+              </small>
+            </div>
+          ))}
 
           {/* MUZZLE ENROLLMENT */}
           <h3
